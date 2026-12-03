@@ -862,6 +862,9 @@ func IsIP(str string) bool {
 
 // IsPort checks if a string represents a valid port
 func IsPort(str string) bool {
+	if str == "" || str[0] == '+' || str[0] == '-' {
+		return false
+	}
 	if i, err := strconv.Atoi(str); err == nil && i > 0 && i < 65536 {
 		return true
 	}

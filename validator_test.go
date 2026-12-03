@@ -1938,6 +1938,10 @@ func TestIsPort(t *testing.T) {
 		{"0", false},
 		{"65536", false},
 		{"65538", false},
+		{"+80", false},
+		{"-80", false},
+		{"+", false},
+		{"", false},
 	}
 
 	for _, test := range tests {
