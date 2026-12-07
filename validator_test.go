@@ -3961,3 +3961,42 @@ func TestIsJWT(t *testing.T) {
 		})
 	}
 }
+
+func TestIsHashUppercaseHex(t *testing.T) {
+	t.Parallel()
+
+	var tests = []struct {
+		param    string
+		algo     string
+		expected bool
+	}{
+		// Uppercase hex spells the same hash value as lowercase; it must
+		// be accepted. (MD5/SHA-1/SHA-256 of the empty string, Tiger-192
+		// sample from TestIsHash, all uppercased.)
+		{"D41D8CD98F00B204E9800998ECF8427E", "md5", true},
+		{"d41d8cd98f00B204e9800998ECF8427E", "md5", true},
+		{"DA39A3EE5E6B4B0D3255BFEF95601890AFD80709", "sha1", true},
+		{"E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", "sha256", true},
+		{"46FC0125A148788A3AC1D649566FC04EB84A746F1A6E4FA7", "tiger192", true},
+		// Non-hex characters and wrong lengths must still be rejected.
+		{"D41D8CD98F00B204E9800998ECF8427G", "md5", false},
+		{"D41D8CD98F00B204E9800998ECF8427", "md5", false},
+	}
+	for _, test := range tests {
+		actual := IsHash(test.param, test.algo)
+		if actual != test.expected {
+			t.Errorf("Expected IsHash(%q, %q) to be %v, got %v", test.param, test.algo, test.expected, actual)
+		}
+	}
+
+	// The alias helpers route through IsHash, so they inherit the fix.
+	if !IsMD5("D41D8CD98F00B204E9800998ECF8427E") {
+		t.Errorf("Expected IsMD5(%q) to be true", "D41D8CD98F00B204E9800998ECF8427E")
+	}
+	if !IsSHA256("E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855") {
+		t.Errorf("Expected IsSHA256(%q) to be true", "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")
+	}
+	if IsMD5("D41D8CD98F00B204E9800998ECF8427G") {
+		t.Errorf("Expected IsMD5(%q) to be false", "D41D8CD98F00B204E9800998ECF8427G")
+	}
+}
