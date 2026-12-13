@@ -3,7 +3,40 @@ package govalidator
 import (
 	"reflect"
 	"testing"
+	"unicode/utf8"
 )
+
+func TestPadMultibyteProducesValidUTF8(t *testing.T) {
+	t.Parallel()
+
+	// Padding with a multi-byte unit used to slice the repeated pad string by
+	// byte, cutting a rune mid-UTF-8 and returning an invalid string.
+	for _, got := range []string{
+		PadLeft("hello", "☺", 7),
+		PadRight("hello", "☺", 7),
+		PadBoth("hi", "→", 6),
+		PadLeft("x", "日本", 5),
+	} {
+		if !utf8.ValidString(got) {
+			t.Errorf("padding produced invalid UTF-8: %q", got)
+		}
+	}
+}
+
+func TestPadEmptyPadStringDoesNotPanic(t *testing.T) {
+	t.Parallel()
+
+	// An empty pad string divided by zero and panicked on the slice bounds.
+	for _, pad := range []func() string{
+		func() string { return PadLeft("hello", "", 10) },
+		func() string { return PadRight("hello", "", 10) },
+		func() string { return PadBoth("hello", "", 10) },
+	} {
+		if got := pad(); got != "hello" {
+			t.Errorf("expected empty pad to leave the string unchanged, got %q", got)
+		}
+	}
+}
 
 func TestContains(t *testing.T) {
 	t.Parallel()
@@ -419,6 +452,12 @@ func TestPadLeft(t *testing.T) {
 		{"abc", "xyz", 5, "xyabc"},
 		{"abcde", "xyz", 5, "abcde"},
 		{"abcde", "xyz", 4, "abcde"},
+		// Multi-byte pad units must not be cut mid-UTF-8.
+		{"abc", "☺", 5, "☺☺abc"},
+		{"abc", "日本", 5, "日本abc"},
+		{"abc", "日本", 7, "日本日本abc"},
+		// An empty pad string cannot grow the input and must not panic.
+		{"abc", "", 5, "abc"},
 	}
 	for _, test := range tests {
 		actual := PadLeft(test.param1, test.param2, test.param3)
@@ -443,6 +482,12 @@ func TestPadRight(t *testing.T) {
 		{"abc", "xyz", 5, "abcxy"},
 		{"abcde", "xyz", 5, "abcde"},
 		{"abcde", "xyz", 4, "abcde"},
+		// Multi-byte pad units must not be cut mid-UTF-8.
+		{"abc", "☺", 5, "abc☺☺"},
+		{"abc", "日本", 5, "abc日本"},
+		{"abc", "日本", 7, "abc日本日本"},
+		// An empty pad string cannot grow the input and must not panic.
+		{"abc", "", 5, "abc"},
 	}
 	for _, test := range tests {
 		actual := PadRight(test.param1, test.param2, test.param3)
@@ -467,6 +512,11 @@ func TestPadBoth(t *testing.T) {
 		{"abc", "xyz", 5, "xabcx"},
 		{"abcde", "xyz", 5, "abcde"},
 		{"abcde", "xyz", 4, "abcde"},
+		// Multi-byte pad units must not be cut mid-UTF-8.
+		{"abc", "☺", 7, "☺☺abc☺☺"},
+		{"ab", "日本", 6, "日本ab日本"},
+		// An empty pad string cannot grow the input and must not panic.
+		{"abc", "", 5, "abc"},
 	}
 	for _, test := range tests {
 		actual := PadBoth(test.param1, test.param2, test.param3)
