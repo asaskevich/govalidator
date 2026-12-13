@@ -234,6 +234,13 @@ func buildPadStr(str string, padStr string, padLen int, padLeft bool, padRight b
 		return str
 	}
 
+	// An empty pad string has no runes to repeat, so it can never grow the
+	// input. Returning early also avoids a division by zero below, which
+	// made strings.Repeat panic with a negative count.
+	if padStr == "" {
+		return str
+	}
+
 	padLen -= utf8.RuneCountInString(str)
 
 	targetLen := padLen
@@ -248,16 +255,19 @@ func buildPadStr(str string, padStr string, padLen int, padLeft bool, padRight b
 	strToRepeatLen := utf8.RuneCountInString(padStr)
 
 	repeatTimes := int(math.Ceil(float64(targetLen) / float64(strToRepeatLen)))
-	repeatedString := strings.Repeat(padStr, repeatTimes)
+	// Slice the repeated padding by runes, not bytes. targetLen* are rune
+	// counts, so indexing the string directly would cut a multi-byte pad
+	// unit (e.g. "你") mid-UTF-8 and yield an invalid string.
+	repeatedString := []rune(strings.Repeat(padStr, repeatTimes))
 
 	leftSide := ""
 	if padLeft {
-		leftSide = repeatedString[0:targetLenLeft]
+		leftSide = string(repeatedString[0:targetLenLeft])
 	}
 
 	rightSide := ""
 	if padRight {
-		rightSide = repeatedString[0:targetLenRight]
+		rightSide = string(repeatedString[0:targetLenRight])
 	}
 
 	return leftSide + str + rightSide
