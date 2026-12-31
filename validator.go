@@ -671,8 +671,8 @@ func IsUnixFilePath(str string) bool {
 
 // IsDataURI checks if a string is base64 encoded data URI such as an image
 func IsDataURI(str string) bool {
-	dataURI := strings.Split(str, ",")
-	if !rxDataURI.MatchString(dataURI[0]) {
+	dataURI := strings.SplitN(str, ",", 2)
+	if len(dataURI) != 2 || !rxDataURI.MatchString(dataURI[0]) {
 		return false
 	}
 	return IsBase64(dataURI[1])
